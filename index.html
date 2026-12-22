@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17121a">
+  <meta name="robots" content="noindex">
+  <title>Carta digital</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <!-- Dibujos de la carta. Cuando haya fotos reales, se reemplazan. -->
+  <svg width="0" height="0" class="oculto-svg" aria-hidden="true" focusable="false">
+    <symbol id="d-papas" viewBox="0 0 64 64">
+      <g fill="#ffd60a">
+        <rect x="17" y="13" width="6" height="28" rx="1.5" transform="rotate(-12 20 27)"/>
+        <rect x="25" y="8" width="6" height="32" rx="1.5" transform="rotate(-3 28 24)"/>
+        <rect x="34" y="10" width="6" height="30" rx="1.5" transform="rotate(6 37 25)"/>
+        <rect x="42" y="15" width="6" height="26" rx="1.5" transform="rotate(14 45 28)"/>
+      </g>
+      <g fill="#ff5a36"><circle cx="24" cy="31" r="6"/><circle cx="40" cy="30" r="6"/></g>
+      <path d="M12 34h40l-5 20a3 3 0 0 1-3 2H20a3 3 0 0 1-3-2z" fill="#ff2e93"/>
+      <path d="M22 34h6l1 22h-5zM36 34h6l-2 22h-5z" fill="#fff" opacity=".85"/>
+    </symbol>
+    <symbol id="d-hamburguesa" viewBox="0 0 64 64">
+      <path d="M10 28C10 16 20 10 32 10s22 6 22 18z" fill="#ffb020"/>
+      <g fill="#fff"><circle cx="24" cy="20" r="1.6"/><circle cx="33" cy="16" r="1.6"/><circle cx="41" cy="21" r="1.6"/></g>
+      <path d="M8 31h48l-5 5-6-3-7 4-7-4-7 4-6-4-5 3z" fill="#3ddc68"/>
+      <rect x="9" y="37" width="46" height="8" rx="4" fill="#ff5a36"/>
+      <path d="M11 48h42v2a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6z" fill="#ffb020"/>
+    </symbol>
+    <symbol id="d-pollo" viewBox="0 0 64 64">
+      <path d="M37 35l12 12" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="53" cy="46" r="5"/><circle cx="47" cy="53" r="5"/></g>
+      <path d="M14 14c8-8 21-6 27 2 6 9 4 20-2 24-6 5-16 6-24-1-8-8-8-18-1-25z" fill="#ffb020"/>
+      <g fill="#ffd60a"><circle cx="21" cy="21" r="3"/><circle cx="32" cy="19" r="2.4"/><circle cx="25" cy="32" r="2.6"/><circle cx="35" cy="30" r="3"/></g>
+    </symbol>
+    <symbol id="d-vaso" viewBox="0 0 64 64">
+      <path d="M36 17l5-12 7 2" fill="none" stroke="#3ddc68" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M15 16h34l-4 38a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fff"/>
+      <path d="M17.4 25h29.2l-3 27a3 3 0 0 1-3 3H23.4a3 3 0 0 1-3-3z" style="fill: var(--liquido, #c02bd6)"/>
+      <g fill="#fff" opacity=".55"><rect x="24" y="29" width="8" height="8" rx="1.500" transform="rotate(-12 28 33)"/><rect x="34" y="34" width="7" height="7" rx="1.500" transform="rotate(14 37 37)"/></g>
+    </symbol>
+  </svg>
+
+  <div id="app">
+
+    <!-- PANTALLA 1: CARTA -->
+    <main id="pantalla-carta" class="pantalla">
+      <header class="portada">
+        <p class="cinta">Carta de demostración</p>
+        <h1 id="local-nombre" tabindex="-1"></h1>
+        <p id="local-lema" class="lema"></p>
+        <p id="local-horario" class="horario"></p>
+      </header>
+      <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
+      <div id="platos"></div>
+      <footer id="pie" class="pie"></footer>
+    </main>
+
+    <!-- PANTALLA 2: CARRITO -->
+    <main id="pantalla-carrito" class="pantalla" hidden>
+      <header class="barra">
+        <a href="#/" class="volver">Volver a la carta</a>
+        <h1 tabindex="-1">Tu pedido</h1>
+      </header>
+
+      <div id="carrito-vacio" class="vacio" hidden>
+        <p>Todavía no agregaste nada.</p>
+        <a href="#/" class="boton">Ver la carta</a>
+      </div>
+
+      <form id="formulario" novalidate>
+        <ul id="lineas" class="lineas"></ul>
+
+        <fieldset>
+          <legend>¿Cómo lo quieres?</legend>
+          <div class="opciones dos">
+            <label class="opcion"><input type="radio" name="modo" value="delivery" checked><span>Delivery</span></label>
+            <label class="opcion"><input type="radio" name="modo" value="recojo"><span>Recojo en el local</span></label>
+          </div>
+        </fieldset>
+
+        <div class="campo">
+          <label for="nombre">Tu nombre</label>
+          <input id="nombre" name="nombre" type="text" maxlength="60" autocomplete="given-name" aria-describedby="error-nombre">
+          <p id="error-nombre" class="error" hidden></p>
+        </div>
+
+        <div id="campos-delivery">
+          <div class="campo">
+            <label for="direccion">Dirección</label>
+            <input id="direccion" name="direccion" type="text" maxlength="140" autocomplete="street-address" aria-describedby="error-direccion">
+            <p id="error-direccion" class="error" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="referencia">Referencia <span class="opcional">(opcional)</span></label>
+            <input id="referencia" name="referencia" type="text" maxlength="140" placeholder="Ej.: portón verde, frente al parque">
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>¿Cómo vas a pagar?</legend>
+          <div id="pagos" class="opciones tres"></div>
+        </fieldset>
+
+        <div id="campo-paga" class="campo" hidden>
+          <label for="paga">¿Con cuánto pagas? <span class="opcional">(opcional, para el vuelto)</span></label>
+          <input id="paga" name="paga" type="text" inputmode="decimal" maxlength="8" placeholder="Ej.: 50" aria-describedby="error-paga">
+          <p id="error-paga" class="error" hidden></p>
+        </div>
+
+        <div id="totales" class="totales" aria-live="polite"></div>
+        <button type="submit" class="boton ancho">Revisar pedido</button>
+        <p class="nota">Tus datos solo van en el mensaje para el local. Esta página no los guarda.</p>
+      </form>
+    </main>
+
+    <!-- PANTALLA 3: CONFIRMACIÓN -->
+    <main id="pantalla-confirmar" class="pantalla" hidden>
+      <header class="barra">
+        <a href="#/carrito" class="volver">Cambiar algo</a>
+        <h1 tabindex="-1">Revisa y envía</h1>
+      </header>
+      <div id="resumen"></div>
+      <div class="enviar">
+        <a id="enviar" class="boton ancho whatsapp" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        <p id="nota-envio" class="nota"></p>
+        <div id="enviado" class="enviado" hidden>
+          <p><strong>¿Ya lo enviaste?</strong> El local te responde por WhatsApp para confirmar.</p>
+          <button type="button" id="otro-pedido" class="boton secundario ancho">Hacer otro pedido</button>
+        </div>
+      </div>
+    </main>
+
+    <a id="ver-pedido" class="ver-pedido" href="#/carrito" hidden></a>
+  </div>
+
+  <!-- VENTANA PARA ELEGIR TAMAÑO, CREMAS Y EXTRAS -->
+  <div id="fondo" class="fondo" hidden></div>
+  <div id="hoja" class="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-titulo" hidden></div>
+
+  <noscript><p class="vacio">Activa JavaScript en tu navegador para ver la carta.</p></noscript>
+  <script src="datos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
