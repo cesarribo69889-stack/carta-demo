@@ -39,6 +39,7 @@ const LOCAL = {
   ],
 };
 
+// incluye: lista corta de lo que trae, se ve en la tarjeta (sin ella sale la descripción)
 // foto: true usa fotos/<id>.webp y fotos/<id>-mini.webp. Sin foto, se ve el dibujo.
 // recomendado: true para que salga arriba, en Recomendados
 // dibujo: papas, hamburguesa, pollo, brasa, arroz, anticucho, ceviche, causa, sopa o vaso
@@ -52,6 +53,7 @@ const CARTA = [
     platos: [
       {
         id: 'brasa', nombre: 'Pollo a la brasa', dibujo: 'brasa', foto: true, recomendado: true,
+        incluye: ['Papas', 'Ensalada', 'Cremas'],
         descripcion: 'Con papas fritas, ensalada y cremas.',
         tamanos: [
           { nombre: '1/4 de pollo', precio: 23 },
@@ -62,11 +64,13 @@ const CARTA = [
       },
       {
         id: 'combo-familiar', nombre: 'Combo familiar', dibujo: 'brasa', foto: true,
+        incluye: ['1 pollo', 'Papas', 'Ensalada', 'Gaseosa 1.5 L'],
         descripcion: '1 pollo, papas, ensalada y gaseosa de 1.5 litros.',
         precio: 82, cremas: true, extras: true,
       },
       {
         id: 'parrilla', nombre: 'Parrilla para dos', dibujo: 'anticucho', foto: true,
+        incluye: ['Pollo', 'Costillas', 'Carne', 'Papa dorada'],
         descripcion: 'Pollo, costillas, carne y papa dorada.',
         precio: 62, cremas: true, extras: true, agotado: true,
       },
@@ -77,11 +81,13 @@ const CARTA = [
     platos: [
       {
         id: 'burger-clasica', nombre: 'Hamburguesa clásica', dibujo: 'hamburguesa', foto: true, recomendado: true,
+        incluye: ['Carne', 'Lechuga', 'Tomate', 'Pepinillos', 'Papas'],
         descripcion: 'Carne, lechuga, tomate y pepinillos, con papas.',
         precio: 18, cremas: true, extras: true,
       },
       {
         id: 'burger-royal', nombre: 'Hamburguesa royal', dibujo: 'hamburguesa', foto: true,
+        incluye: ['Carne', 'Huevo', 'Queso', 'Lechuga', 'Tomate', 'Papas'],
         descripcion: 'Carne, huevo, queso, lechuga y tomate, con papas.',
         precio: 22, cremas: true, extras: true,
       },
@@ -105,6 +111,7 @@ const CARTA = [
       },
       {
         id: 'salchi-pobre', nombre: 'Salchipapa a lo pobre', dibujo: 'papas', foto: true, recomendado: true,
+        incluye: ['Papas', 'Hot dog', 'Chorizo', 'Huevo frito'],
         descripcion: 'Papas, hot dog, chorizo y huevo frito.',
         tamanos: [{ nombre: 'Personal', precio: 20 }, { nombre: 'Familiar', precio: 36 }],
         cremas: true, extras: true,
@@ -116,12 +123,14 @@ const CARTA = [
     platos: [
       {
         id: 'chaufa', nombre: 'Arroz chaufa', dibujo: 'arroz', foto: true,
+        incluye: ['Huevo', 'Cebollita china'],
         descripcion: 'Arroz al wok con huevo y cebollita china.',
         precio: 14,
         elige: { titulo: 'Sale con', opciones: ['Wantán frito', 'Sopa'] },
       },
       {
         id: 'combinado', nombre: 'Combinado', dibujo: 'arroz', foto: true, recomendado: true,
+        incluye: ['Tallarín saltado', 'Chaufa', 'Pollo'],
         descripcion: 'Tallarín saltado con chaufa y pollo.',
         precio: 16,
         elige: { titulo: 'Sale con', opciones: ['Wantán frito', 'Sopa'] },
@@ -138,12 +147,14 @@ const CARTA = [
     platos: [
       {
         id: 'ceviche', nombre: 'Ceviche de pescado', dibujo: 'ceviche', foto: true, recomendado: true,
+        incluye: ['Camote', 'Choclo', 'Cebolla morada'],
         descripcion: 'Con camote, choclo y cebolla morada.',
         tamanos: [{ nombre: 'Personal', precio: 18 }, { nombre: 'Grande', precio: 23 }],
         elige: { titulo: 'Picante', opciones: ['Sin ají', 'Poco', 'Picante'] },
       },
       {
         id: 'causa', nombre: 'Causa rellena', dibujo: 'causa', foto: true,
+        incluye: ['Relleno', 'Huevo', 'Aceituna'],
         descripcion: 'Papa amarilla con relleno, huevo y aceituna.',
         precio: 10,
       },

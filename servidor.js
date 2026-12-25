@@ -20,6 +20,7 @@ const ARCHIVOS = {
 http.createServer((req, res) => {
   const ruta = req.url.split('?')[0];
   const archivo = ARCHIVOS[ruta] ||
+    (/^\/fuentes\/[a-z0-9-]+\.woff2$/.test(ruta) ? [ruta.slice(1), 'font/woff2'] : null) ||
     (/^\/locales\/[a-z0-9-]+\.js$/.test(ruta) ? [ruta.slice(1), 'text/javascript'] : null) ||
     (/^\/fotos\/[a-z0-9-]+\.webp$/.test(ruta) ? [ruta.slice(1), 'image/webp'] : null) ||
     (/^\/fotos\/[a-z0-9-]+\.jpg$/.test(ruta) ? [ruta.slice(1), 'image/jpeg'] : null);

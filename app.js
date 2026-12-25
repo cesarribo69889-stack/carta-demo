@@ -88,7 +88,7 @@
 
   // ---------- Nombre y colores del local ----------
   const COLORES = {
-    Rojo: { noche: '#1b1512', amarillo: '#ffc02e', accion: '#c2271b' },
+    Rojo: { noche: '#1c1714', amarillo: '#ffc21f', accion: '#d0181f' },
     Verde: { noche: '#10211a', amarillo: '#ffd15c', accion: '#1b7a3d' },
     Azul: { noche: '#0d1a2e', amarillo: '#ffcf5a', accion: '#1a56b8' },
     Naranja: { noche: '#1c130d', amarillo: '#ffb347', accion: '#b84300' },
@@ -113,6 +113,8 @@
     }
     document.title = LOCAL.nombre + ' | Carta';
     $('#local-nombre').textContent = LOCAL.nombre;
+    $('#nav-nombre').textContent = LOCAL.nombre;
+    $('#nav-sello').textContent = LOCAL.nombre.charAt(0).toUpperCase();
     if (!LOCAL.colores) return;
     const raiz = document.documentElement.style;
     Object.keys(LOCAL.colores).forEach((c) => raiz.setProperty('--' + c, LOCAL.colores[c]));
@@ -121,18 +123,30 @@
     $('meta[name="theme-color"]').content = LOCAL.colores.noche;
   }
 
-  function abrirPrueba(abierta) {
-    $('#probar-form').hidden = !abierta;
-    $('#probar-abrir').hidden = abierta;
-    $('#probar-abrir').setAttribute('aria-expanded', String(abierta));
-    (abierta ? $('#probar-nombre') : $('#probar-abrir')).focus({ preventScroll: true });
+  let pruebaAntes = null;
+  function guardarPrueba() {
+    try { localStorage.setItem(CLAVE_PRUEBA, JSON.stringify(prueba)); } catch (e) { /* modo privado */ }
+    pintarMarca();
+  }
+
+  function abrirPrueba() {
+    pruebaAntes = Object.assign({}, prueba);
+    $('#probar-nombre').value = prueba.nombre;
+    $('#probar-form').elements.color.value = prueba.color;
+    $('#probar-dialogo').showModal();
+  }
+
+  // Cancelar deshace lo que se vio mientras se probaba.
+  function cancelarPrueba() {
+    prueba = pruebaAntes;
+    guardarPrueba();
+    $('#probar-dialogo').close();
   }
 
   function iniciarPrueba() {
     if (!LOCAL.probar) return;
     leerPrueba();
     $('#probar').hidden = false;
-    $('#probar-nombre').value = prueba.nombre;
     $('#probar-colores').innerHTML = Object.keys(COLORES).map((c) => `
       <label class="opcion"><input type="radio" name="color" value="${c}"${c === prueba.color ? ' checked' : ''}>
       <span><i style="background: ${COLORES[c].accion}"></i>${c}</span></label>`).join('');
@@ -142,14 +156,14 @@
         nombre: $('#probar-nombre').value.replace(/[*\s]+/g, ' ').trim(),
         color: $('#probar-form').elements.color.value,
       };
-      try { localStorage.setItem(CLAVE_PRUEBA, JSON.stringify(prueba)); } catch (e) { /* modo privado */ }
-      pintarMarca();
+      guardarPrueba();
     });
     $('#probar-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
-      abrirPrueba(false);
-      window.scrollTo(0, 0);
+      $('#probar-dialogo').close();
     });
+    $('#probar-cancelar').addEventListener('click', cancelarPrueba);
+    $('#probar-dialogo').addEventListener('cancel', (ev) => { ev.preventDefault(); cancelarPrueba(); });
   }
 
   // ---------- Pantalla 1: carta ----------
@@ -159,34 +173,35 @@
     if (LOCAL.portada) {
       $('#portada-foto').src = LOCAL.portada;
       $('#portada-foto').hidden = false;
-      $('.portada').classList.add('con-foto');
     }
-    const datos = [LOCAL.horario];
-    if (MODOS.includes('mesa')) datos.push('Pide desde tu mesa');
-    if (MODOS.includes('delivery') && LOCAL.costoDelivery !== null) datos.push('Delivery ' + soles(centimos(LOCAL.costoDelivery)));
-    if (MODOS.includes('recojo')) datos.push('Recojo gratis');
-    if (LOCAL.pagos.length) datos.push(LOCAL.pagos.join(', '));
-    $('#datos-local').innerHTML = datos.filter(Boolean).map((d) => `<li>${esc(d)}</li>`).join('');
+    const datos = [['reloj', LOCAL.horario]];
+    if (MODOS.includes('mesa')) datos.push(['mesa', 'Pide desde tu mesa']);
+    if (MODOS.includes('delivery') && LOCAL.costoDelivery !== null) datos.push(['moto', 'Delivery ' + soles(centimos(LOCAL.costoDelivery))]);
+    if (MODOS.includes('recojo')) datos.push(['bolsa', 'Recojo gratis']);
+    if (LOCAL.pagos.length) datos.push(['pago', LOCAL.pagos.join(', ')]);
+    $('#datos-local').innerHTML = datos.filter((d) => d[1]).map((d) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[d[0]]}</svg>${esc(d[1])}</li>`).join('');
     $('#cinta').textContent = MESA ? 'Mesa ' + MESA : LOCAL.cinta || 'Carta de demostración';
-    $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.');
+    $('#pie').innerHTML = `<strong>${esc(LOCAL.nombre)}</strong>` + esc('Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.'));
     if (LOCAL.creditos) $('#pie').insertAdjacentHTML('beforeend', ` <a href="${esc(LOCAL.creditos)}">Autores de las fotos</a>`);
-    $('#buscador').hidden = Object.keys(PLATOS).length < 12;
 
     const recomendados = Object.values(PLATOS).filter((p) => p.recomendado && p.foto && !p.agotado);
-    $('#recomendados').hidden = !recomendados.length;
-    $('#lista-recomendados').innerHTML = recomendados.map((p) => `<li><button type="button" class="tarjeta" data-plato="${esc(p.id)}">
-      <img src="${foto(p)}" width="800" height="600" alt="">
-      <span class="plato-nombre">${esc(p.nombre)}</span>
-      <span class="plato-precio">${precioDesde(p)}</span></button></li>`).join('');
+    const grupos = CARTA.map((c, i) => ({ id: String(i), nombre: c.categoria, platos: c.platos }));
+    if (recomendados.length) grupos.unshift({ id: 'r', nombre: 'Recomendados', platos: recomendados });
+    elegida = grupos[0].id;
+    pintarPortada(recomendados);
 
-    $('#categorias').innerHTML = CARTA.map((c, i) =>
-      `<button type="button" data-cat="${i}"${i ? '' : ' aria-current="true"'}>${esc(c.categoria)}</button>`).join('');
+    $('#categorias').innerHTML = grupos.map((g) => {
+      const conFoto = g.platos.find((p) => p.foto);
+      const marca = g.id === 'r' ? `<span class="marca-estrella">${ESTRELLA}</span>` : conFoto ? `<img src="${foto(conFoto, true)}" width="38" height="38" alt="">` : '';
+      return `<button type="button" data-cat="${g.id}">${marca}${esc(g.nombre)}</button>`;
+    }).join('');
 
-    $('#platos').innerHTML = CARTA.map((c, i) => `
-      <section class="seccion" id="seccion-${i}" aria-labelledby="titulo-${i}">
-        <h2 id="titulo-${i}">${esc(c.categoria)}</h2>
-        <ul>${c.platos.map(htmlPlato).join('')}</ul>
+    $('#platos').innerHTML = grupos.map((g) => `
+      <section class="seccion" id="seccion-${g.id}" aria-labelledby="titulo-${g.id}">
+        <h2 id="titulo-${g.id}">${esc(g.nombre)}</h2>
+        <ul class="rejilla">${g.platos.map(htmlPlato).join('')}</ul>
       </section>`).join('');
+    filtrar();
 
     $('#pagos').innerHTML = LOCAL.pagos.map((p, i) => `
       <label class="opcion"><input type="radio" name="pago" value="${esc(p)}"${i ? '' : ' checked'}><span>${esc(p)}</span></label>`).join('');
@@ -212,71 +227,162 @@
       : `<span class="dibujo"${p.liquido ? ` style="--liquido: ${esc(p.liquido)}"` : ''}><svg aria-hidden="true"><use href="#d-${esc(p.dibujo)}"></use></svg></span>`;
   }
 
-  function htmlPlato(p) {
-    return `<li data-busca="${esc(sinTildes(p.nombre + ' ' + (p.descripcion || '')))}"><button type="button" class="plato" data-plato="${esc(p.id)}"${p.agotado ? ' disabled' : ''}>
+  function htmlPlato(p, i) {
+    const incluye = p.incluye ? p.incluye.join(' · ') : p.descripcion;
+    const imagen = p.foto ? `<img src="${foto(p)}" width="800" height="600" loading="lazy" alt="">` : htmlImagen(p);
+    return `<li style="--i: ${i}" data-busca="${esc(sinTildes(p.nombre + ' ' + (p.descripcion || '') + ' ' + (p.incluye || []).join(' ')))}"><button type="button" class="plato" data-plato="${esc(p.id)}"${p.agotado ? ' disabled' : ''}>
+      <span class="plato-foto">${imagen}${p.agotado ? '<span class="agotado">No disponible hoy</span>' : ''}</span>
       <span class="plato-texto">
         <span class="plato-nombre">${esc(p.nombre)}</span>
-        ${p.descripcion ? `<span class="plato-desc">${esc(p.descripcion)}</span>` : ''}
-        <span class="plato-precio">${precioDesde(p)}</span>
+        ${incluye ? `<span class="plato-desc">${esc(incluye)}</span>` : ''}
+        <span class="plato-pie"><span class="plato-precio">${precioDesde(p).replace('Desde ', '<span class="desde">Desde</span>')}</span>${p.agotado ? '' : `<span class="agregar">${MAS}Agregar<span class="en-pedido"></span></span>`}</span>
       </span>
-      <span class="plato-foto">${htmlImagen(p)}${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas"></span>'}</span>
     </button></li>`;
   }
 
   // En los platos que ya están en el pedido, el + se cambia por la cantidad.
   function pintarCantidades() {
     document.querySelectorAll('.plato[data-plato]').forEach((b) => {
-      const mas = b.querySelector('.mas');
+      const mas = b.querySelector('.en-pedido');
       if (!mas) return;
       const n = carrito.filter((l) => l.id === b.dataset.plato).reduce((s, l) => s + l.cantidad, 0);
-      mas.classList.toggle('con-numero', n > 0);
-      mas.innerHTML = n ? n + '<span class="solo-lector"> en tu pedido</span>' : '';
+      mas.innerHTML = n ? `<span class="cuenta">${n}<span class="solo-lector"> en tu pedido</span></span>` : '';
     });
   }
 
-  // ---------- Buscador ----------
-  const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  let buscando = false;
+  // ---------- Iconos ----------
+  const MAS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const ICONOS = {
+    reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    mesa: '<path d="M3 9h18M5 9l-1 11M19 9l1 11M12 9v11M8 20h8"/>',
+    moto: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-2-7H9M15 6h3l1 8"/>',
+    bolsa: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+    pago: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>',
+  };
 
-  function buscar() {
+  // ---------- Portada: el negocio y dos platos destacados ----------
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let slide = 0;
+  let pausa = false;
+
+  function pintarPortada(recomendados) {
+    const platos = recomendados.filter((p, i) => i === 0 || i === 2);
+    $('#slides').insertAdjacentHTML('beforeend', platos.map((p) => `<div class="slide de-plato" inert>
+      <div class="slide-foto"><img src="${foto(p)}" width="800" height="600" alt=""></div>
+      <div class="slide-texto">
+        <h2>${esc(p.nombre)}</h2>
+        <p class="lema">${esc(p.descripcion || '')}</p>
+        <p class="sello-precio">${p.tamanos ? '<small>desde</small>' : ''}${precioDesde(p).replace('Desde ', '')}</p>
+        <button type="button" class="boton" data-plato="${esc(p.id)}">Pedir ahora</button>
+      </div></div>`).join(''));
+    if (!platos.length) return;
+    $('#puntos').innerHTML = [0, ...platos].map((p, i) => `<button type="button" data-slide="${i}" aria-label="Destacado ${i + 1}"${i ? '' : ' aria-current="true"'}></button>`).join('');
+    const portada = $('#portada');
+    let x = null;
+    portada.addEventListener('pointerdown', (ev) => { x = ev.clientX; });
+    portada.addEventListener('pointerup', (ev) => {
+      if (x !== null && Math.abs(ev.clientX - x) > 50) irASlide(slide + (ev.clientX < x ? 1 : -1));
+      x = null;
+    });
+    portada.addEventListener('mouseenter', () => { pausa = true; });
+    portada.addEventListener('mouseleave', () => { pausa = false; });
+    setInterval(() => {
+      if (!pausa && !quieto.matches && !hoja && pantalla === 'carta' && !portada.contains(document.activeElement)) irASlide(slide + 1);
+    }, 6000);
+  }
+
+  function irASlide(n) {
+    const slides = document.querySelectorAll('.slide');
+    slide = (n + slides.length) % slides.length;
+    slides.forEach((el, i) => { el.classList.toggle('activa', i === slide); el.inert = i !== slide; });
+    document.querySelectorAll('#puntos button').forEach((b, i) => b.setAttribute('aria-current', String(i === slide)));
+  }
+
+  // ---------- Movimiento ----------
+  // Copia que se desvanece mientras el original ya está cerrado.
+  function despedir(el) {
+    if (quieto.matches) return;
+    const copia = el.cloneNode(true);
+    copia.removeAttribute('id');
+    copia.classList.remove('entra');
+    copia.classList.add('fantasma');
+    copia.inert = true;
+    document.body.appendChild(copia);
+    setTimeout(() => copia.remove(), 240);
+  }
+
+  let relojAviso = null;
+  function celebrar(id, desde) {
+    const p = PLATOS[id];
+    const cuenta = $('#nav-cuenta');
+    cuenta.classList.remove('salta'); void cuenta.offsetWidth; cuenta.classList.add('salta');
+    if (p.foto && desde && !quieto.matches && pantalla === 'carta') {
+      const img = document.createElement('img');
+      img.src = foto(p, true); img.alt = ''; img.className = 'vuela';
+      img.style.left = (desde.x + desde.width / 2 - 36) + 'px';
+      img.style.top = (desde.y - 36) + 'px';
+      document.body.appendChild(img);
+      const fin = $('#nav-carrito').getBoundingClientRect();
+      img.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${fin.x + fin.width / 2 - desde.x - desde.width / 2}px, ${fin.y + fin.height / 2 - desde.y}px) scale(.25)`, opacity: .4 },
+      ], { duration: 700, easing: 'cubic-bezier(.5, -.2, .3, 1)' }).onfinish = () => img.remove();
+    }
+    if (pantalla !== 'carta') return;
+    const viejo = $('.aviso');
+    if (viejo) viejo.remove();
+    clearTimeout(relojAviso);
+    document.body.insertAdjacentHTML('beforeend', `<div class="aviso" role="status"><span>Agregado: ${esc(p.nombre)}</span><a href="#/carrito">Ver pedido</a></div>`);
+    relojAviso = setTimeout(() => { const a = $('.aviso'); if (a) a.remove(); }, 3500);
+  }
+
+  // ---------- Categorías y buscador ----------
+  const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.500l6.300-.8z"/></svg>';
+  let elegida = null; // pastilla seleccionada
+
+  // Sin búsqueda se ve solo la categoría elegida; al buscar, toda la carta.
+  function filtrar() {
     const palabras = sinTildes($('#buscar').value).split(/\s+/).filter(Boolean);
-    buscando = palabras.length > 0;
+    const buscando = palabras.length > 0;
     let hay = 0;
-    CARTA.forEach((c, i) => {
-      const seccion = $('#seccion-' + i);
-      const categoria = sinTildes(c.categoria);
+    document.querySelectorAll('#platos .seccion').forEach((seccion) => {
+      const id = seccion.id.slice('seccion-'.length);
+      const categoria = id === 'r' ? '' : sinTildes(CARTA[id].categoria);
       let enSeccion = 0;
       seccion.querySelectorAll('li').forEach((li) => {
         const si = palabras.every((p) => (categoria + ' ' + li.dataset.busca).includes(p));
         li.hidden = !si;
         if (si) enSeccion += 1;
       });
-      seccion.hidden = !enSeccion;
-      hay += enSeccion;
+      seccion.hidden = buscando ? id === 'r' || !enSeccion : id !== elegida;
+      if (!seccion.hidden) hay += enSeccion;
     });
-    $('#recomendados').hidden = buscando || !$('#lista-recomendados').children.length;
-    $('#categorias').hidden = buscando;
+    document.querySelectorAll('#categorias button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.cat === elegida));
+    });
+    $('#pantalla-carta').classList.toggle('buscando', buscando);
     $('#sin-resultados').textContent = hay ? '' : 'No hay platos con “' + $('#buscar').value.trim() + '”. Prueba con otra palabra.';
     $('#sin-resultados').hidden = hay > 0;
   }
 
-  function marcarCategoria() {
-    if ($('#pantalla-carta').hidden || buscando) return;
-    let actual = 0;
-    CARTA.forEach((c, i) => {
-      if ($('#seccion-' + i).getBoundingClientRect().top < 120) actual = i;
-    });
-    const alFinal = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-    if (alFinal && window.scrollY > 0) actual = CARTA.length - 1;
-    document.querySelectorAll('#categorias button').forEach((b, i) => {
-      const activa = i === actual;
-      if (activa === (b.getAttribute('aria-current') === 'true')) return;
-      if (activa) {
-        b.setAttribute('aria-current', 'true');
-        const nav = $('#categorias');
-        nav.scrollLeft = b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
-      } else b.removeAttribute('aria-current');
-    });
+  const altoNav = () => $('.nav').offsetHeight;
+  const irALaCarta = () => {
+    window.scrollTo(0, $('#categorias').getBoundingClientRect().top + window.scrollY - altoNav());
+  };
+
+  function elegir(boton) {
+    elegida = boton.dataset.cat;
+    filtrar();
+    boton.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if ($('#categorias').getBoundingClientRect().top <= altoNav() + 1) irALaCarta();
+  }
+
+  function abrirBuscador(abierto) {
+    $('#buscador').hidden = !abierto;
+    $('#abrir-buscar').setAttribute('aria-expanded', String(abierto));
+    if (abierto) $('#buscar').focus();
+    else { $('#buscar').value = ''; filtrar(); }
   }
 
   // ---------- Ventana de opciones ----------
@@ -323,6 +429,7 @@
   function ocultarHoja() {
     if (!hoja) return;
     hoja = null;
+    despedir($('#hoja'));
     $('#fondo').hidden = true;
     $('#hoja').hidden = true;
     $('#hoja').innerHTML = '';
@@ -487,25 +594,38 @@
 
   // ---------- Navegación (el botón "atrás" del celular funciona) ----------
   let pantalla = null;
-  let scrollCarta = 0;
   let hojaDesdeApp = false;
 
   const ir = (r) => { location.hash = '#/' + r; };
   const reemplazar = (r) => { location.replace('#/' + r); };
 
+  // La carta siempre está; el pedido y la confirmación se abren encima.
   function mostrar(nombre) {
     if (pantalla !== nombre) {
-      ['carta', 'carrito', 'confirmar'].forEach((n) => { $('#pantalla-' + n).hidden = n !== nombre; });
-      const primera = pantalla === null;
+      const antes = pantalla;
+      if (nombre === 'carta' && antes) despedir($('#pantalla-' + antes));
+      ['carrito', 'confirmar'].forEach((n) => {
+        const panel = $('#pantalla-' + n);
+        panel.hidden = n !== nombre;
+        panel.classList.toggle('entra', n === nombre && antes === 'carta');
+      });
+      const encima = nombre !== 'carta';
+      $('#velo').hidden = !encima;
+      $('#pantalla-carta').inert = encima;
+      document.body.classList.toggle('con-panel', encima);
       pantalla = nombre;
-      window.scrollTo(0, nombre === 'carta' ? scrollCarta : 0);
-      if (!primera) $('#pantalla-' + nombre + ' h1').focus({ preventScroll: true });
+      if (encima) {
+        const aviso = $('.aviso');
+        if (aviso) aviso.remove();
+        $('#pantalla-' + nombre).scrollTop = 0;
+        $('#pantalla-' + nombre + ' h1').focus({ preventScroll: true });
+      } else if (antes) $('#nav-carrito').focus({ preventScroll: true });
     }
     if (nombre === 'carta') pintarCantidades();
     const n = unidades();
-    const boton = $('#ver-pedido');
-    boton.hidden = nombre !== 'carta' || !n;
-    boton.innerHTML = `<span>Ver pedido (${n})</span><span>${soles(subtotal())}</span>`;
+    $('#nav-cuenta').hidden = !n;
+    $('#nav-cuenta').textContent = n;
+    $('#nav-carrito').setAttribute('aria-label', n ? 'Tu pedido: ' + n + ', ' + soles(subtotal()) : 'Tu pedido');
   }
 
   function navegar() {
@@ -547,13 +667,22 @@
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('button, a');
     if (ev.target.id === 'fondo') return cerrarHoja();
+    if (ev.target.id === 'velo') return ir('');
     if (!b) return;
     const d = b.dataset;
 
     if (b.id === 'probar-abrir') {
-      abrirPrueba(true);
+      abrirPrueba();
+    } else if (b.id === 'abrir-buscar') {
+      abrirBuscador($('#buscador').hidden);
+    } else if (b.id === 'cerrar-buscar') {
+      abrirBuscador(false);
+    } else if (b.id === 'ver-carta') {
+      irALaCarta();
+    } else if (d.slide !== undefined) {
+      irASlide(Number(d.slide));
     } else if (d.cat !== undefined) {
-      $('#seccion-' + d.cat).scrollIntoView();
+      elegir(b);
     } else if (d.plato) {
       volverA = b; hojaDesdeApp = true; ir('plato/' + d.plato);
     } else if (d.editar) {
@@ -584,9 +713,8 @@
       guardarCarrito();
       $('#formulario').reset();
       mostrarErrores({});
-      $('#buscar').value = '';
-      buscar();
-      scrollCarta = 0;
+      abrirBuscador(false);
+      window.scrollTo(0, 0);
       ir('');
     }
   });
@@ -595,6 +723,8 @@
   $('#hoja').addEventListener('submit', (ev) => {
     ev.preventDefault();
     actualizarHoja();
+    const nueva = hoja.indice === null ? hoja.linea.id : null;
+    const desde = ev.submitter && ev.submitter.getBoundingClientRect();
     if (hoja.indice === null) agregar(hoja.linea);
     else {
       carrito.splice(hoja.indice, 1);
@@ -604,9 +734,10 @@
     }
     guardarCarrito();
     cerrarHoja();
+    if (nueva) setTimeout(() => celebrar(nueva, desde), 60);
   });
 
-  $('#buscar').addEventListener('input', buscar);
+  $('#buscar').addEventListener('input', () => { filtrar(); window.scrollTo(0, 0); });
   $('#buscar').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.target.blur(); });
 
   $('#formulario').addEventListener('input', () => { mostrarErrores({}); pintarTotales(); });
@@ -619,11 +750,7 @@
     else ir('confirmar');
   });
 
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarHoja(); });
-  window.addEventListener('scroll', () => {
-    if (pantalla === 'carta' && !$('#pantalla-carta').hidden && !hoja) scrollCarta = window.scrollY;
-    marcarCategoria();
-  }, { passive: true });
+  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; if (hoja) cerrarHoja(); else if (pantalla !== 'carta') ir(''); });
   window.addEventListener('hashchange', navegar);
 
   iniciarPrueba();

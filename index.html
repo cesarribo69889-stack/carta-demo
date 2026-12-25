@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b1512">
+  <meta name="theme-color" content="#1c1714">
   <meta name="robots" content="noindex">
   <title>Carta digital</title>
   <meta name="description" content="Mira la carta, arma tu pedido y envíalo por WhatsApp.">
@@ -14,7 +14,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilos.css?v=6">
+  <link rel="stylesheet" href="estilos.css?v=8">
 </head>
 <body>
 
@@ -94,50 +94,78 @@
 
     <!-- PANTALLA 1: CARTA -->
     <main id="pantalla-carta" class="pantalla">
-      <header class="portada">
-        <img id="portada-foto" class="portada-foto" alt="" hidden>
-        <div class="portada-texto">
-          <p id="cinta" class="cinta"></p>
-          <h1 id="local-nombre" tabindex="-1"></h1>
-          <p id="local-lema" class="lema"></p>
+      <header class="nav">
+        <div class="ancho-max nav-fila">
+          <a href="#/" class="marca"><span class="sello" id="nav-sello" aria-hidden="true"></span><span class="nav-nombre" id="nav-nombre"></span></a>
+          <button type="button" id="abrir-buscar" class="icono" aria-label="Buscar un plato" aria-expanded="false" aria-controls="buscador">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          </button>
+          <a href="#/carrito" id="nav-carrito" class="icono" aria-label="Tu pedido">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+            <span id="nav-cuenta" class="nav-cuenta" aria-hidden="true" hidden></span>
+          </a>
+        </div>
+        <div id="buscador" class="buscador ancho-max" hidden>
+          <label for="buscar" class="solo-lector">Buscar un plato</label>
+          <input id="buscar" type="search" placeholder="Buscar un plato" autocomplete="off" enterkeyhint="search">
+          <button type="button" id="cerrar-buscar" class="enlace">Cancelar</button>
         </div>
       </header>
-      <section id="probar" class="probar" aria-label="Probar con tu negocio" hidden>
-        <p><span id="probar-texto"></span>
-          <button type="button" id="probar-abrir" class="enlace" aria-expanded="false" aria-controls="probar-form"></button></p>
-        <form id="probar-form" hidden>
+
+      <div id="bienvenida">
+        <section id="portada" class="portada" aria-roledescription="carrusel" aria-label="Destacados">
+          <div id="slides">
+            <div class="slide activa">
+              <div class="slide-foto"><img id="portada-foto" alt="" hidden></div>
+              <div class="slide-texto">
+                <h1 id="local-nombre" tabindex="-1"></h1>
+                <p id="local-lema" class="lema"></p>
+                <button type="button" id="ver-carta" class="boton">Ver la carta</button>
+                <p id="cinta" class="cinta"></p>
+              </div>
+            </div>
+          </div>
+          <div id="puntos" class="puntos"></div>
+        </section>
+        <div class="franja"><ul id="datos-local" class="datos-local ancho-max"></ul></div>
+        <section id="probar" class="probar" aria-label="Probar con tu negocio" hidden>
+          <p><span id="probar-texto"></span>
+            <button type="button" id="probar-abrir" class="enlace" aria-haspopup="dialog"></button></p>
+        </section>
+      </div>
+
+      <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
+      <p id="sin-resultados" class="vacio" role="status" hidden></p>
+      <div class="zona-platos"><div id="platos" class="ancho-max"></div></div>
+      <footer id="pie" class="pie"></footer>
+
+      <dialog id="probar-dialogo" class="dialogo" aria-labelledby="t-probar">
+        <form id="probar-form">
+          <h2 id="t-probar">Prueba con tu negocio</h2>
           <div class="campo">
             <label for="probar-nombre">Nombre de tu negocio</label>
             <input id="probar-nombre" type="text" maxlength="30" autocomplete="off">
           </div>
           <fieldset>
-            <legend>Color</legend>
+            <legend>Color principal</legend>
             <div id="probar-colores" class="opciones dos"></div>
           </fieldset>
-          <button type="submit" class="boton ancho">Ver mi carta</button>
-          <p class="nota">Es solo una prueba en este celular. No se publica ni se envía.</p>
+          <p class="nota">Solo cambia en este celular. No se publica ni se envía.</p>
+          <div class="dialogo-pie">
+            <button type="button" id="probar-cancelar" class="boton secundario">Cancelar</button>
+            <button type="submit" class="boton">Ver mi carta</button>
+          </div>
         </form>
-      </section>
-      <ul id="datos-local" class="datos-local"></ul>
-      <div id="buscador" class="buscador" hidden>
-        <label for="buscar" class="solo-lector">Buscar un plato</label>
-        <input id="buscar" type="search" placeholder="Buscar un plato" autocomplete="off" enterkeyhint="search">
-      </div>
-      <section id="recomendados" class="recomendados" aria-labelledby="t-recomendados" hidden>
-        <h2 id="t-recomendados">Recomendados</h2>
-        <ul id="lista-recomendados"></ul>
-      </section>
-      <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
-      <p id="sin-resultados" class="vacio" role="status" hidden></p>
-      <div id="platos"></div>
-      <footer id="pie" class="pie"></footer>
+      </dialog>
     </main>
 
     <!-- PANTALLA 2: CARRITO -->
-    <main id="pantalla-carrito" class="pantalla" hidden>
+    <div id="velo" class="velo" hidden></div>
+
+    <section id="pantalla-carrito" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-pedido" hidden>
       <header class="barra">
-        <a href="#/" class="volver">Volver a la carta</a>
-        <h1 tabindex="-1">Tu pedido</h1>
+        <h1 id="t-pedido" tabindex="-1">Tu pedido</h1>
+        <a href="#/" class="volver" aria-label="Cerrar el pedido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
       </header>
 
       <div id="carrito-vacio" class="vacio" hidden>
@@ -207,16 +235,16 @@
         </div>
 
         <div id="totales" class="totales" aria-live="polite"></div>
-        <button type="submit" class="boton ancho">Revisar pedido</button>
+        <div class="enviar-pedido"><button type="submit" class="boton ancho">Revisar pedido</button></div>
         <p class="nota">Tus datos solo van en el mensaje para el local. Esta página no los guarda.</p>
       </form>
-    </main>
+    </section>
 
     <!-- PANTALLA 3: CONFIRMACIÓN -->
-    <main id="pantalla-confirmar" class="pantalla" hidden>
+    <section id="pantalla-confirmar" class="panel" role="dialog" aria-modal="true" aria-labelledby="t-confirmar" hidden>
       <header class="barra">
+        <h1 id="t-confirmar" tabindex="-1">Revisa y envía</h1>
         <a href="#/carrito" class="volver">Cambiar algo</a>
-        <h1 tabindex="-1">Revisa y envía</h1>
       </header>
       <div id="resumen"></div>
       <div class="enviar">
@@ -232,9 +260,8 @@
           <div class="chat"><div id="burbuja" class="burbuja"></div></div>
         </section>
       </div>
-    </main>
+    </section>
 
-    <a id="ver-pedido" class="ver-pedido" href="#/carrito" hidden></a>
   </div>
 
   <!-- VENTANA PARA ELEGIR TAMAÑO, CREMAS Y EXTRAS -->
@@ -248,7 +275,7 @@
     (function () {
       function cargar(archivo, listo, error) {
         var s = document.createElement('script');
-        s.src = archivo + '?v=6';
+        s.src = archivo + '?v=8';
         s.onload = listo;
         s.onerror = error;
         document.body.appendChild(s);
