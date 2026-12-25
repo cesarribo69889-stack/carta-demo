@@ -5,7 +5,10 @@
 
   const MAX_POR_PLATO = 20;
   const CLAVE = 'demo-carrito' + (LOCAL.id ? '-' + LOCAL.id : ''); // un carrito por local
-  const MODOS = LOCAL.modos || ['delivery', 'recojo'];
+  // Con ?mesa=5 (el QR de la mesa 5) solo se pide para esa mesa.
+  const conMesa = /[?&]mesa=([1-9]\d{0,2})(&|$)/.exec(location.search);
+  const MESA = conMesa && (LOCAL.modos || []).includes('mesa') ? conMesa[1] : '';
+  const MODOS = MESA ? ['mesa'] : LOCAL.modos || ['delivery', 'recojo'];
 
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => (
@@ -20,12 +23,13 @@
   CARTA.forEach((cat) => cat.platos.forEach((p) => { PLATOS[p.id] = p; }));
 
   // ---------- Carrito ----------
-  // Cada línea: { id, tamano, cremas: [], extras: [], nota, cantidad }
+  // Cada línea: { id, tamano, eleccion, cremas: [], extras: [], nota, cantidad }
 
   function lineaValida(l) {
     const p = l && PLATOS[l.id];
     return !!p && !p.agotado &&
       (p.tamanos ? !!p.tamanos[l.tamano] : l.tamano === null) &&
+      (p.elige ? p.elige.opciones.includes(l.eleccion) : !l.eleccion) &&
       Array.isArray(l.cremas) && l.cremas.every((c) => p.cremas && LOCAL.cremas.includes(c)) &&
       Array.isArray(l.extras) && l.extras.every((e) => p.extras && LOCAL.extras.some((x) => x.nombre === e)) &&
       typeof l.nota === 'string' &&
@@ -67,13 +71,14 @@
 
   function detalles(l) {
     const d = [];
+    if (l.eleccion) d.push(PLATOS[l.id].elige.titulo + ': ' + l.eleccion);
     if (PLATOS[l.id].cremas) d.push(l.cremas.length ? 'Cremas: ' + l.cremas.join(', ') : 'Sin cremas');
     if (l.extras.length) d.push('Extras: ' + l.extras.join(', '));
     if (l.nota) d.push('Nota: ' + l.nota);
     return d;
   }
 
-  const firma = (l) => JSON.stringify([l.id, l.tamano, l.cremas, l.extras, l.nota]);
+  const firma = (l) => JSON.stringify([l.id, l.tamano, l.eleccion, l.cremas, l.extras, l.nota]);
 
   function agregar(nueva) {
     const igual = carrito.find((l) => firma(l) === firma(nueva));
@@ -92,11 +97,12 @@
       $('.portada').classList.add('con-foto');
     }
     const datos = [LOCAL.horario];
+    if (MODOS.includes('mesa')) datos.push('Pide desde tu mesa');
     if (MODOS.includes('delivery') && LOCAL.costoDelivery !== null) datos.push('Delivery ' + soles(centimos(LOCAL.costoDelivery)));
     if (MODOS.includes('recojo')) datos.push('Recojo gratis');
     if (LOCAL.pagos.length) datos.push(LOCAL.pagos.join(', '));
     $('#datos-local').innerHTML = datos.filter(Boolean).map((d) => `<li>${esc(d)}</li>`).join('');
-    $('#cinta').textContent = LOCAL.cinta || 'Carta de demostración';
+    $('#cinta').textContent = MESA ? 'Mesa ' + MESA : LOCAL.cinta || 'Carta de demostración';
     $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.');
     if (LOCAL.creditos) $('#pie').insertAdjacentHTML('beforeend', ` <a href="${esc(LOCAL.creditos)}">Autores de las fotos</a>`);
     Object.keys(LOCAL.colores || {}).forEach((c) => {
@@ -125,7 +131,10 @@
     $('#grupo-pago').hidden = !LOCAL.pagos.length;
 
     document.querySelectorAll('[name="modo"]').forEach((r) => { r.defaultChecked = r.value === MODOS[0]; });
+    document.querySelectorAll('[data-modo]').forEach((m) => { m.hidden = !MODOS.includes(m.dataset.modo); });
     $('#grupo-modo').hidden = MODOS.length < 2;
+    $('#mesa').defaultValue = MESA;
+    $('#mesa').readOnly = !!MESA;
   }
 
   const foto = (p, mini) => 'fotos/' + esc(p.id) + (mini ? '-mini' : '') + '.webp';
@@ -181,6 +190,9 @@
     const tamanos = p.tamanos ? `<fieldset><legend>Tamaño</legend>${p.tamanos.map((t, i) => `
       <label class="fila"><input type="radio" name="h-tamano" value="${i}"${i === linea.tamano ? ' checked' : ''}>
       <span>${esc(t.nombre)}</span><span class="monto">${soles(centimos(t.precio))}</span></label>`).join('')}</fieldset>` : '';
+    const elige = p.elige ? `<fieldset><legend>${esc(p.elige.titulo)}</legend><div class="opciones varias">${p.elige.opciones.map((o) => `
+      <label class="opcion"><input type="radio" name="h-elige" value="${esc(o)}"${o === linea.eleccion ? ' checked' : ''}>
+      <span>${esc(o)}</span></label>`).join('')}</div></fieldset>` : '';
     const cremas = p.cremas ? `<div role="group" aria-labelledby="t-cremas">
       <div class="titulo-con-boton"><p class="grupo-titulo" id="t-cremas">Cremas gratis</p>
       <button type="button" class="enlace" data-todas></button></div>
@@ -195,7 +207,7 @@
       <button type="button" class="cerrar" data-cerrar>Cerrar</button>
       <div class="hoja-cuerpo">${p.foto ? `<img class="hoja-foto" src="${foto(p)}" width="800" height="600" alt="">` : ''}
         <div class="hoja-cabeza"><h2 id="hoja-titulo" tabindex="-1">${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
-        ${tamanos}${cremas}${extras}
+        ${tamanos}${elige}${cremas}${extras}
         <div class="campo"><label for="h-nota">Nota para la cocina <span class="opcional">(opcional)</span></label>
         <input id="h-nota" type="text" maxlength="120" value="${esc(linea.nota)}" placeholder="${esc(LOCAL.ejemploNota || 'Ej.: sin ensalada')}"></div></div>
       <div class="hoja-pie">${htmlContador(linea.cantidad, 'hoja')}
@@ -225,6 +237,7 @@
     const l = hoja.linea;
     const marcados = (n) => Array.from(document.querySelectorAll(`#hoja input[name="${n}"]:checked`)).map((i) => i.value);
     if (PLATOS[l.id].tamanos) l.tamano = Number(marcados('h-tamano')[0]);
+    if (PLATOS[l.id].elige) l.eleccion = marcados('h-elige')[0];
     l.cremas = marcados('h-crema');
     l.extras = marcados('h-extra');
     l.nota = $('#h-nota').value.trim();
@@ -277,6 +290,8 @@
 
   function pintarTotales() {
     $('#campos-delivery').hidden = campo('modo') !== 'delivery';
+    $('#campo-hora').hidden = campo('modo') !== 'recojo';
+    $('#campo-mesa').hidden = campo('modo') !== 'mesa';
     $('#campo-paga').hidden = campo('pago') !== 'Efectivo';
     $('#totales').innerHTML = htmlTotales();
   }
@@ -292,6 +307,7 @@
     const e = {};
     if (!campo('nombre')) e.nombre = 'Escribe tu nombre.';
     if (campo('modo') === 'delivery' && !campo('direccion')) e.direccion = 'Escribe la dirección para el delivery.';
+    if (campo('modo') === 'mesa' && !/^[1-9]\d{0,2}$/.test(campo('mesa'))) e.mesa = 'Escribe el número de tu mesa. Ejemplo: 5';
     const paga = pagaCon();
     if (paga !== null && isNaN(paga)) e.paga = 'Escribe solo el monto. Ejemplo: 50';
     else if (paga !== null && paga < total()) e.paga = 'El total es ' + soles(total()) + '. Escribe un monto igual o mayor.';
@@ -299,7 +315,7 @@
   }
 
   function mostrarErrores(e) {
-    ['nombre', 'direccion', 'paga'].forEach((n) => {
+    ['nombre', 'mesa', 'direccion', 'paga'].forEach((n) => {
       const p = $('#error-' + n);
       p.textContent = e[n] || '';
       p.hidden = !e[n];
@@ -314,7 +330,8 @@
     if (campo('modo') === 'delivery') {
       d.push(['Entrega', 'Delivery'], ['Dirección', campo('direccion')]);
       if (campo('referencia')) d.push(['Referencia', campo('referencia')]);
-    } else d.push(['Entrega', 'Recojo en el local']);
+    } else if (campo('modo') === 'mesa') d.push(['Entrega', 'En el local'], ['Mesa', campo('mesa')]);
+    else d.push(['Entrega', 'Recojo en el local'], ['Para recoger', campo('hora')]);
     if (campo('pago')) d.push(['Pago', campo('pago')]);
     const paga = pagaCon();
     if (paga !== null) d.push(['Paga con', soles(paga) + (envioPendiente() ? '' : ' (vuelto: ' + soles(paga - total()) + ')')]);
@@ -322,7 +339,7 @@
   }
 
   function textoPedido() {
-    const t = ['*NUEVO PEDIDO - ' + LOCAL.nombre + '*', ''];
+    const t = ['*NUEVO PEDIDO - ' + LOCAL.nombre + (campo('modo') === 'mesa' ? ' - MESA ' + campo('mesa') : '') + '*', ''];
     carrito.forEach((l) => {
       t.push('*' + l.cantidad + ' x ' + nombreLinea(l) + '* - ' + soles(precioUnidad(l) * l.cantidad));
       detalles(l).forEach((d) => t.push('   ' + d));
@@ -390,7 +407,7 @@
       if (partes[0] === 'plato') {
         const p = PLATOS[partes[1]];
         if (p && !p.agotado) {
-          abrirHoja({ id: p.id, tamano: p.tamanos ? 0 : null, cremas: [], extras: [], nota: '', cantidad: 1 }, null);
+          abrirHoja({ id: p.id, tamano: p.tamanos ? 0 : null, eleccion: p.elige ? p.elige.opciones[0] : null, cremas: [], extras: [], nota: '', cantidad: 1 }, null);
         } else reemplazar('');
       }
     }

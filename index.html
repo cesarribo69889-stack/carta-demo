@@ -14,7 +14,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilos.css?v=4">
+  <link rel="stylesheet" href="estilos.css?v=5">
 </head>
 <body>
 
@@ -129,9 +129,10 @@
 
         <fieldset id="grupo-modo">
           <legend>¿Cómo lo quieres?</legend>
-          <div class="opciones dos">
-            <label class="opcion"><input type="radio" name="modo" value="delivery" checked><span>Delivery</span></label>
-            <label class="opcion"><input type="radio" name="modo" value="recojo"><span>Recojo en el local</span></label>
+          <div class="opciones varias">
+            <label class="opcion" data-modo="mesa"><input type="radio" name="modo" value="mesa"><span>En mi mesa</span></label>
+            <label class="opcion" data-modo="delivery"><input type="radio" name="modo" value="delivery" checked><span>Delivery</span></label>
+            <label class="opcion" data-modo="recojo"><input type="radio" name="modo" value="recojo"><span>Recojo</span></label>
           </div>
         </fieldset>
 
@@ -140,6 +141,21 @@
           <input id="nombre" name="nombre" type="text" maxlength="60" autocomplete="given-name" aria-describedby="error-nombre">
           <p id="error-nombre" class="error" hidden></p>
         </div>
+
+        <div id="campo-mesa" class="campo" hidden>
+          <label for="mesa">Número de mesa</label>
+          <input id="mesa" name="mesa" type="text" inputmode="numeric" maxlength="3" aria-describedby="error-mesa">
+          <p id="error-mesa" class="error" hidden></p>
+        </div>
+
+        <fieldset id="campo-hora" hidden>
+          <legend>¿Para cuándo lo recoges?</legend>
+          <div class="opciones varias">
+            <label class="opcion"><input type="radio" name="hora" value="Lo antes posible" checked><span>Lo antes posible</span></label>
+            <label class="opcion"><input type="radio" name="hora" value="En 30 minutos"><span>En 30 min</span></label>
+            <label class="opcion"><input type="radio" name="hora" value="En 1 hora"><span>En 1 hora</span></label>
+          </div>
+        </fieldset>
 
         <div id="campos-delivery">
           <div class="campo">
@@ -201,7 +217,7 @@
     (function () {
       function cargar(archivo, listo, error) {
         var s = document.createElement('script');
-        s.src = archivo + '?v=4';
+        s.src = archivo + '?v=5';
         s.onload = listo;
         s.onerror = error;
         document.body.appendChild(s);
