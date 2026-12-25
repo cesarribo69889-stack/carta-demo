@@ -13,16 +13,20 @@ const ARCHIVOS = {
   '/estilos.css': ['estilos.css', 'text/css'],
   '/datos.js': ['datos.js', 'text/javascript'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/creditos.html': ['creditos.html', 'text/html'],
+  '/titulos.woff2': ['titulos.woff2', 'font/woff2'],
 };
 
 http.createServer((req, res) => {
   const ruta = req.url.split('?')[0];
   const archivo = ARCHIVOS[ruta] ||
-    (/^\/locales\/[a-z0-9-]+\.js$/.test(ruta) ? [ruta.slice(1), 'text/javascript'] : null);
+    (/^\/locales\/[a-z0-9-]+\.js$/.test(ruta) ? [ruta.slice(1), 'text/javascript'] : null) ||
+    (/^\/fotos\/[a-z0-9-]+\.webp$/.test(ruta) ? [ruta.slice(1), 'image/webp'] : null) ||
+    (/^\/fotos\/[a-z0-9-]+\.jpg$/.test(ruta) ? [ruta.slice(1), 'image/jpeg'] : null);
   if (!archivo) { res.writeHead(404); return res.end('No encontrado'); }
   fs.readFile(path.join(__dirname, archivo[0]), (error, contenido) => {
     if (error) { res.writeHead(error.code === 'ENOENT' ? 404 : 500); return res.end('Error al leer el archivo'); }
-    res.writeHead(200, { 'Content-Type': archivo[1] + '; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': archivo[1] + (archivo[1].startsWith('text/') ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' });
     res.end(contenido);
   });
 }).listen(PUERTO, () => {

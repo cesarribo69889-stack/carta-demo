@@ -3,15 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#17121a">
+  <meta name="theme-color" content="#1b1512">
   <meta name="robots" content="noindex">
   <title>Carta digital</title>
+  <meta name="description" content="Mira la carta, arma tu pedido y envíalo por WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Carta digital con pedidos por WhatsApp">
+  <meta property="og:description" content="Mira la carta, arma tu pedido y envíalo por WhatsApp.">
+  <meta property="og:image" content="https://cesarribo69889-stack.github.io/carta-demo/fotos/compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilos.css?v=3">
+  <link rel="stylesheet" href="estilos.css?v=4">
 </head>
 <body>
 
-  <!-- Dibujos de la carta. Cuando haya fotos reales, se reemplazan. -->
+  <!-- Dibujos de la carta. Se usan en los platos que no tienen foto. -->
   <svg width="0" height="0" class="oculto-svg" aria-hidden="true" focusable="false">
     <symbol id="d-papas" viewBox="0 0 64 64">
       <g fill="#ffd60a">
@@ -88,11 +95,18 @@
     <!-- PANTALLA 1: CARTA -->
     <main id="pantalla-carta" class="pantalla">
       <header class="portada">
-        <p id="cinta" class="cinta"></p>
-        <h1 id="local-nombre" tabindex="-1"></h1>
-        <p id="local-lema" class="lema"></p>
-        <p id="local-horario" class="horario"></p>
+        <img id="portada-foto" class="portada-foto" alt="" hidden>
+        <div class="portada-texto">
+          <p id="cinta" class="cinta"></p>
+          <h1 id="local-nombre" tabindex="-1"></h1>
+          <p id="local-lema" class="lema"></p>
+        </div>
       </header>
+      <ul id="datos-local" class="datos-local"></ul>
+      <section id="recomendados" class="recomendados" aria-labelledby="t-recomendados" hidden>
+        <h2 id="t-recomendados">Recomendados</h2>
+        <ul id="lista-recomendados"></ul>
+      </section>
       <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
       <div id="platos"></div>
       <footer id="pie" class="pie"></footer>
@@ -187,7 +201,7 @@
     (function () {
       function cargar(archivo, listo, error) {
         var s = document.createElement('script');
-        s.src = archivo + '?v=3';
+        s.src = archivo + '?v=4';
         s.onload = listo;
         s.onerror = error;
         document.body.appendChild(s);

@@ -86,13 +86,30 @@
     document.title = LOCAL.nombre + ' | Carta';
     $('#local-nombre').textContent = LOCAL.nombre;
     $('#local-lema').textContent = LOCAL.lema;
-    $('#local-horario').textContent = LOCAL.horario;
+    if (LOCAL.portada) {
+      $('#portada-foto').src = LOCAL.portada;
+      $('#portada-foto').hidden = false;
+      $('.portada').classList.add('con-foto');
+    }
+    const datos = [LOCAL.horario];
+    if (MODOS.includes('delivery') && LOCAL.costoDelivery !== null) datos.push('Delivery ' + soles(centimos(LOCAL.costoDelivery)));
+    if (MODOS.includes('recojo')) datos.push('Recojo gratis');
+    if (LOCAL.pagos.length) datos.push(LOCAL.pagos.join(', '));
+    $('#datos-local').innerHTML = datos.filter(Boolean).map((d) => `<li>${esc(d)}</li>`).join('');
     $('#cinta').textContent = LOCAL.cinta || 'Carta de demostración';
     $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.');
+    if (LOCAL.creditos) $('#pie').insertAdjacentHTML('beforeend', ` <a href="${esc(LOCAL.creditos)}">Autores de las fotos</a>`);
     Object.keys(LOCAL.colores || {}).forEach((c) => {
       document.documentElement.style.setProperty('--' + c, LOCAL.colores[c]);
     });
     if (LOCAL.colores) $('meta[name="theme-color"]').content = LOCAL.colores.noche;
+
+    const recomendados = Object.values(PLATOS).filter((p) => p.recomendado && p.foto && !p.agotado);
+    $('#recomendados').hidden = !recomendados.length;
+    $('#lista-recomendados').innerHTML = recomendados.map((p) => `<li><button type="button" class="tarjeta" data-plato="${esc(p.id)}">
+      <img src="${foto(p)}" width="800" height="600" alt="">
+      <span class="plato-nombre">${esc(p.nombre)}</span>
+      <span class="plato-precio">${precioDesde(p)}</span></button></li>`).join('');
 
     $('#categorias').innerHTML = CARTA.map((c, i) =>
       `<button type="button" data-cat="${i}"${i ? '' : ' aria-current="true"'}>${esc(c.categoria)}</button>`).join('');
@@ -111,18 +128,27 @@
     $('#grupo-modo').hidden = MODOS.length < 2;
   }
 
+  const foto = (p, mini) => 'fotos/' + esc(p.id) + (mini ? '-mini' : '') + '.webp';
+
+  const precioDesde = (p) => (p.tamanos
+    ? 'Desde ' + soles(Math.min.apply(null, p.tamanos.map((t) => centimos(t.precio))))
+    : soles(centimos(p.precio)));
+
+  // Foto del plato o, si no tiene, su dibujo.
+  function htmlImagen(p) {
+    return p.foto
+      ? `<img class="mini" src="${foto(p, true)}" width="300" height="300" loading="lazy" alt="">`
+      : `<span class="dibujo"${p.liquido ? ` style="--liquido: ${esc(p.liquido)}"` : ''}><svg aria-hidden="true"><use href="#d-${esc(p.dibujo)}"></use></svg></span>`;
+  }
+
   function htmlPlato(p) {
-    const precio = p.tamanos
-      ? 'Desde ' + soles(Math.min.apply(null, p.tamanos.map((t) => centimos(t.precio))))
-      : soles(centimos(p.precio));
     return `<li><button type="button" class="plato" data-plato="${esc(p.id)}"${p.agotado ? ' disabled' : ''}>
-      <span class="dibujo"${p.liquido ? ` style="--liquido: ${esc(p.liquido)}"` : ''}><svg aria-hidden="true"><use href="#d-${esc(p.dibujo)}"></use></svg></span>
       <span class="plato-texto">
         <span class="plato-nombre">${esc(p.nombre)}</span>
         ${p.descripcion ? `<span class="plato-desc">${esc(p.descripcion)}</span>` : ''}
-        <span class="plato-precio">${precio}</span>
+        <span class="plato-precio">${precioDesde(p)}</span>
       </span>
-      ${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas" aria-hidden="true"></span>'}
+      <span class="plato-foto">${htmlImagen(p)}${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas" aria-hidden="true"></span>'}</span>
     </button></li>`;
   }
 
@@ -166,9 +192,10 @@
       <span>${esc(x.nombre)}</span><span class="monto">+ ${soles(centimos(x.precio))}</span></label>`).join('')}</fieldset>` : '';
 
     $('#hoja').innerHTML = `<form>
-      <div class="hoja-cabeza"><div><h2 id="hoja-titulo" tabindex="-1">${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
-        <button type="button" class="cerrar" data-cerrar>Cerrar</button></div>
-      <div class="hoja-cuerpo">${tamanos}${cremas}${extras}
+      <button type="button" class="cerrar" data-cerrar>Cerrar</button>
+      <div class="hoja-cuerpo">${p.foto ? `<img class="hoja-foto" src="${foto(p)}" width="800" height="600" alt="">` : ''}
+        <div class="hoja-cabeza"><h2 id="hoja-titulo" tabindex="-1">${esc(p.nombre)}</h2><p>${esc(p.descripcion)}</p></div>
+        ${tamanos}${cremas}${extras}
         <div class="campo"><label for="h-nota">Nota para la cocina <span class="opcional">(opcional)</span></label>
         <input id="h-nota" type="text" maxlength="120" value="${esc(linea.nota)}" placeholder="${esc(LOCAL.ejemploNota || 'Ej.: sin ensalada')}"></div></div>
       <div class="hoja-pie">${htmlContador(linea.cantidad, 'hoja')}
@@ -179,7 +206,7 @@
     $('#app').inert = true;
     document.body.classList.add('fija');
     actualizarHoja();
-    $('#hoja-titulo').focus();
+    $('#hoja-titulo').focus({ preventScroll: true });
   }
 
   function ocultarHoja() {
@@ -227,14 +254,14 @@
     const vacio = !carrito.length;
     $('#carrito-vacio').hidden = !vacio;
     $('#formulario').hidden = vacio;
-    $('#lineas').innerHTML = carrito.map((l, i) => `<li class="linea">
+    $('#lineas').innerHTML = carrito.map((l, i) => `<li class="linea">${htmlImagen(PLATOS[l.id])}<div class="linea-datos">
       <div class="linea-arriba"><span>${esc(nombreLinea(l))}</span><span>${soles(precioUnidad(l) * l.cantidad)}</span></div>
       ${detalles(l).map((d) => `<p class="linea-detalle">${esc(d)}</p>`).join('')}
       <div class="linea-abajo">
         <div><button type="button" class="enlace" data-editar="${i}" aria-label="Editar ${esc(nombreLinea(l))}">Editar</button>
         <button type="button" class="enlace" data-quitar="${i}" aria-label="Quitar ${esc(nombreLinea(l))}">Quitar</button></div>
         ${htmlContador(l.cantidad, i)}
-      </div></li>`).join('');
+      </div></div></li>`).join('');
     document.querySelectorAll('#lineas .contador').forEach((c, i) => {
       c.querySelector('[data-menos]').disabled = carrito[i].cantidad <= 1;
       c.querySelector('[data-mas]').disabled = carrito[i].cantidad >= MAX_POR_PLATO;
@@ -308,9 +335,9 @@
   }
 
   function pintarConfirmacion() {
-    $('#resumen').innerHTML = `<ul class="lineas">${carrito.map((l) => `<li class="linea">
+    $('#resumen').innerHTML = `<ul class="lineas">${carrito.map((l) => `<li class="linea">${htmlImagen(PLATOS[l.id])}<div class="linea-datos">
         <div class="linea-arriba"><span>${l.cantidad} x ${esc(nombreLinea(l))}</span><span>${soles(precioUnidad(l) * l.cantidad)}</span></div>
-        ${detalles(l).map((d) => `<p class="linea-detalle">${esc(d)}</p>`).join('')}</li>`).join('')}</ul>
+        ${detalles(l).map((d) => `<p class="linea-detalle">${esc(d)}</p>`).join('')}</div></li>`).join('')}</ul>
       <div class="totales">${htmlTotales()}</div>
       <dl class="datos">${datosCliente().map((d) => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join('')}</dl>`;
     $('#enviar').href = 'https://wa.me/' + LOCAL.whatsapp + '?text=' + encodeURIComponent(textoPedido());
