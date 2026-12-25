@@ -1,10 +1,11 @@
 // Funcionamiento de la demo: carta, carrito y confirmación.
-// Los datos del local y los precios están en datos.js.
+// Los datos de cada local están en datos.js y en la carpeta locales.
 (function () {
   'use strict';
 
   const MAX_POR_PLATO = 20;
-  const CLAVE = 'demo-carrito';
+  const CLAVE = 'demo-carrito' + (LOCAL.id ? '-' + LOCAL.id : ''); // un carrito por local
+  const MODOS = LOCAL.modos || ['delivery', 'recojo'];
 
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => (
@@ -52,7 +53,10 @@
   }
 
   const subtotal = () => carrito.reduce((s, l) => s + precioUnidad(l) * l.cantidad, 0);
-  const envio = () => (campo('modo') === 'delivery' ? centimos(LOCAL.costoDelivery) : 0);
+  const conDelivery = () => campo('modo') === 'delivery';
+  // Si no se sabe el costo del delivery, no se inventa: queda por confirmar.
+  const envioPendiente = () => conDelivery() && LOCAL.costoDelivery === null;
+  const envio = () => (conDelivery() && !envioPendiente() ? centimos(LOCAL.costoDelivery) : 0);
   const total = () => subtotal() + envio();
   const unidades = () => carrito.reduce((s, l) => s + l.cantidad, 0);
 
@@ -83,7 +87,12 @@
     $('#local-nombre').textContent = LOCAL.nombre;
     $('#local-lema').textContent = LOCAL.lema;
     $('#local-horario').textContent = LOCAL.horario;
-    $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. Local y precios de ejemplo.';
+    $('#cinta').textContent = LOCAL.cinta || 'Carta de demostración';
+    $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.');
+    Object.keys(LOCAL.colores || {}).forEach((c) => {
+      document.documentElement.style.setProperty('--' + c, LOCAL.colores[c]);
+    });
+    if (LOCAL.colores) $('meta[name="theme-color"]').content = LOCAL.colores.noche;
 
     $('#categorias').innerHTML = CARTA.map((c, i) =>
       `<button type="button" data-cat="${i}"${i ? '' : ' aria-current="true"'}>${esc(c.categoria)}</button>`).join('');
@@ -96,6 +105,10 @@
 
     $('#pagos').innerHTML = LOCAL.pagos.map((p, i) => `
       <label class="opcion"><input type="radio" name="pago" value="${esc(p)}"${i ? '' : ' checked'}><span>${esc(p)}</span></label>`).join('');
+    $('#grupo-pago').hidden = !LOCAL.pagos.length;
+
+    document.querySelectorAll('[name="modo"]').forEach((r) => { r.defaultChecked = r.value === MODOS[0]; });
+    $('#grupo-modo').hidden = MODOS.length < 2;
   }
 
   function htmlPlato(p) {
@@ -106,7 +119,7 @@
       <span class="dibujo"${p.liquido ? ` style="--liquido: ${esc(p.liquido)}"` : ''}><svg aria-hidden="true"><use href="#d-${esc(p.dibujo)}"></use></svg></span>
       <span class="plato-texto">
         <span class="plato-nombre">${esc(p.nombre)}</span>
-        <span class="plato-desc">${esc(p.descripcion)}</span>
+        ${p.descripcion ? `<span class="plato-desc">${esc(p.descripcion)}</span>` : ''}
         <span class="plato-precio">${precio}</span>
       </span>
       ${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas" aria-hidden="true"></span>'}
@@ -157,7 +170,7 @@
         <button type="button" class="cerrar" data-cerrar>Cerrar</button></div>
       <div class="hoja-cuerpo">${tamanos}${cremas}${extras}
         <div class="campo"><label for="h-nota">Nota para la cocina <span class="opcional">(opcional)</span></label>
-        <input id="h-nota" type="text" maxlength="120" value="${esc(linea.nota)}" placeholder="Ej.: sin ensalada"></div></div>
+        <input id="h-nota" type="text" maxlength="120" value="${esc(linea.nota)}" placeholder="${esc(LOCAL.ejemploNota || 'Ej.: sin ensalada')}"></div></div>
       <div class="hoja-pie">${htmlContador(linea.cantidad, 'hoja')}
         <button type="submit" class="boton"></button></div></form>`;
 
@@ -231,8 +244,8 @@
 
   function htmlTotales() {
     return `<div><span>Subtotal</span><span>${soles(subtotal())}</span></div>
-      ${campo('modo') === 'delivery' ? `<div><span>Delivery</span><span>${soles(envio())}</span></div>` : ''}
-      <div class="total"><span>Total</span><span>${soles(total())}</span></div>`;
+      ${conDelivery() ? `<div><span>Delivery</span><span>${envioPendiente() ? 'Por confirmar' : soles(envio())}</span></div>` : ''}
+      <div class="total"><span>${envioPendiente() ? 'Total sin delivery' : 'Total'}</span><span>${soles(total())}</span></div>`;
   }
 
   function pintarTotales() {
@@ -275,9 +288,9 @@
       d.push(['Entrega', 'Delivery'], ['Dirección', campo('direccion')]);
       if (campo('referencia')) d.push(['Referencia', campo('referencia')]);
     } else d.push(['Entrega', 'Recojo en el local']);
-    d.push(['Pago', campo('pago')]);
+    if (campo('pago')) d.push(['Pago', campo('pago')]);
     const paga = pagaCon();
-    if (paga !== null) d.push(['Paga con', soles(paga) + ' (vuelto: ' + soles(paga - total()) + ')']);
+    if (paga !== null) d.push(['Paga con', soles(paga) + (envioPendiente() ? '' : ' (vuelto: ' + soles(paga - total()) + ')')]);
     return d;
   }
 
@@ -288,8 +301,8 @@
       detalles(l).forEach((d) => t.push('   ' + d));
     });
     t.push('', 'Subtotal: ' + soles(subtotal()));
-    if (campo('modo') === 'delivery') t.push('Delivery: ' + soles(envio()));
-    t.push('*TOTAL: ' + soles(total()) + '*', '');
+    if (conDelivery()) t.push('Delivery: ' + (envioPendiente() ? 'por confirmar' : soles(envio())));
+    t.push((envioPendiente() ? '*TOTAL SIN DELIVERY: ' : '*TOTAL: ') + soles(total()) + '*', '');
     datosCliente().forEach((d) => t.push(d[0] + ': ' + d[1]));
     return t.join('\n').replace(/\u00a0/g, ' ');
   }

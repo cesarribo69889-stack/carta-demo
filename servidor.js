@@ -16,10 +16,12 @@ const ARCHIVOS = {
 };
 
 http.createServer((req, res) => {
-  const archivo = ARCHIVOS[req.url.split('?')[0]];
+  const ruta = req.url.split('?')[0];
+  const archivo = ARCHIVOS[ruta] ||
+    (/^\/locales\/[a-z0-9-]+\.js$/.test(ruta) ? [ruta.slice(1), 'text/javascript'] : null);
   if (!archivo) { res.writeHead(404); return res.end('No encontrado'); }
   fs.readFile(path.join(__dirname, archivo[0]), (error, contenido) => {
-    if (error) { res.writeHead(500); return res.end('Error al leer el archivo'); }
+    if (error) { res.writeHead(error.code === 'ENOENT' ? 404 : 500); return res.end('Error al leer el archivo'); }
     res.writeHead(200, { 'Content-Type': archivo[1] + '; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(contenido);
   });

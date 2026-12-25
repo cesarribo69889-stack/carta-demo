@@ -27,7 +27,7 @@ const LOCAL = {
   ],
 };
 
-// dibujo: papas, hamburguesa, pollo o vaso
+// dibujo: papas, hamburguesa, pollo, brasa, arroz, anticucho, ceviche, causa, sopa o vaso
 // liquido: color de la bebida en el dibujo del vaso
 // cremas / extras: true si el plato permite elegirlos
 // agotado: true para que se vea pero no se pueda pedir
