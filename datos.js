@@ -10,6 +10,9 @@ const APP_NAME = 'RestControl';
 
 const LOCAL = {
   nombre: 'Tu Negocio',
+  // true muestra el botón para probar la carta con otro nombre y color.
+  // Solo cambia en ese celular: no se publica ni se envía a nadie.
+  probar: true,
   lema: 'Tu carta en el celular y los pedidos a tu WhatsApp',
   portada: 'fotos/portada.webp',
   creditos: 'creditos.html', // página con los autores de las fotos
@@ -24,6 +27,9 @@ const LOCAL = {
   modos: ['delivery', 'recojo', 'mesa'],
   costoDelivery: 5,
   pagos: ['Yape', 'Plin', 'Efectivo'],
+
+  // Lo que se ofrece en el carrito si todavía no pidió nada de esto.
+  sugerir: { titulo: '¿Algo para tomar?', platos: ['chicha', 'limonada', 'gaseosa'] },
 
   cremas: ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara'],
   extras: [

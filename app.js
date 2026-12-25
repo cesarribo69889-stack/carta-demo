@@ -86,10 +86,75 @@
     else carrito.push(nueva);
   }
 
-  // ---------- Pantalla 1: carta ----------
-  function pintarCarta() {
+  // ---------- Nombre y colores del local ----------
+  const COLORES = {
+    Rojo: { noche: '#1b1512', amarillo: '#ffc02e', accion: '#c2271b' },
+    Verde: { noche: '#10211a', amarillo: '#ffd15c', accion: '#1b7a3d' },
+    Azul: { noche: '#0d1a2e', amarillo: '#ffcf5a', accion: '#1a56b8' },
+    Naranja: { noche: '#1c130d', amarillo: '#ffb347', accion: '#b84300' },
+  };
+  const NOMBRE_BASE = LOCAL.nombre;
+  const CLAVE_PRUEBA = 'demo-negocio';
+  let prueba = { nombre: '', color: 'Rojo' };
+
+  function leerPrueba() {
+    try {
+      const p = JSON.parse(localStorage.getItem(CLAVE_PRUEBA));
+      if (p && typeof p.nombre === 'string' && Object.keys(COLORES).includes(p.color)) prueba = { nombre: p.nombre.slice(0, 30), color: p.color };
+    } catch (e) { /* modo privado */ }
+  }
+
+  function pintarMarca() {
+    if (LOCAL.probar) {
+      LOCAL.nombre = prueba.nombre || NOMBRE_BASE;
+      LOCAL.colores = COLORES[prueba.color];
+      $('#probar-texto').textContent = prueba.nombre ? 'Así se vería tu carta.' : '¿Tienes un negocio?';
+      $('#probar-abrir').textContent = prueba.nombre ? 'Cambiar nombre o color' : 'Ponle tu nombre y tu color';
+    }
     document.title = LOCAL.nombre + ' | Carta';
     $('#local-nombre').textContent = LOCAL.nombre;
+    if (!LOCAL.colores) return;
+    const raiz = document.documentElement.style;
+    Object.keys(LOCAL.colores).forEach((c) => raiz.setProperty('--' + c, LOCAL.colores[c]));
+    const n = parseInt(LOCAL.colores.noche.slice(1), 16);
+    raiz.setProperty('--noche-rgb', [n >> 16, (n >> 8) & 255, n & 255].join(', '));
+    $('meta[name="theme-color"]').content = LOCAL.colores.noche;
+  }
+
+  function abrirPrueba(abierta) {
+    $('#probar-form').hidden = !abierta;
+    $('#probar-abrir').hidden = abierta;
+    $('#probar-abrir').setAttribute('aria-expanded', String(abierta));
+    (abierta ? $('#probar-nombre') : $('#probar-abrir')).focus({ preventScroll: true });
+  }
+
+  function iniciarPrueba() {
+    if (!LOCAL.probar) return;
+    leerPrueba();
+    $('#probar').hidden = false;
+    $('#probar-nombre').value = prueba.nombre;
+    $('#probar-colores').innerHTML = Object.keys(COLORES).map((c) => `
+      <label class="opcion"><input type="radio" name="color" value="${c}"${c === prueba.color ? ' checked' : ''}>
+      <span><i style="background: ${COLORES[c].accion}"></i>${c}</span></label>`).join('');
+    $('#probar-form').addEventListener('input', () => {
+      // Sin asteriscos: en WhatsApp sirven para las negritas.
+      prueba = {
+        nombre: $('#probar-nombre').value.replace(/[*\s]+/g, ' ').trim(),
+        color: $('#probar-form').elements.color.value,
+      };
+      try { localStorage.setItem(CLAVE_PRUEBA, JSON.stringify(prueba)); } catch (e) { /* modo privado */ }
+      pintarMarca();
+    });
+    $('#probar-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      abrirPrueba(false);
+      window.scrollTo(0, 0);
+    });
+  }
+
+  // ---------- Pantalla 1: carta ----------
+  function pintarCarta() {
+    pintarMarca();
     $('#local-lema').textContent = LOCAL.lema;
     if (LOCAL.portada) {
       $('#portada-foto').src = LOCAL.portada;
@@ -105,10 +170,7 @@
     $('#cinta').textContent = MESA ? 'Mesa ' + MESA : LOCAL.cinta || 'Carta de demostración';
     $('#pie').textContent = 'Carta digital hecha con ' + APP_NAME + '. ' + (LOCAL.pie || 'Local y precios de ejemplo.');
     if (LOCAL.creditos) $('#pie').insertAdjacentHTML('beforeend', ` <a href="${esc(LOCAL.creditos)}">Autores de las fotos</a>`);
-    Object.keys(LOCAL.colores || {}).forEach((c) => {
-      document.documentElement.style.setProperty('--' + c, LOCAL.colores[c]);
-    });
-    if (LOCAL.colores) $('meta[name="theme-color"]').content = LOCAL.colores.noche;
+    $('#buscador').hidden = Object.keys(PLATOS).length < 12;
 
     const recomendados = Object.values(PLATOS).filter((p) => p.recomendado && p.foto && !p.agotado);
     $('#recomendados').hidden = !recomendados.length;
@@ -151,18 +213,55 @@
   }
 
   function htmlPlato(p) {
-    return `<li><button type="button" class="plato" data-plato="${esc(p.id)}"${p.agotado ? ' disabled' : ''}>
+    return `<li data-busca="${esc(sinTildes(p.nombre + ' ' + (p.descripcion || '')))}"><button type="button" class="plato" data-plato="${esc(p.id)}"${p.agotado ? ' disabled' : ''}>
       <span class="plato-texto">
         <span class="plato-nombre">${esc(p.nombre)}</span>
         ${p.descripcion ? `<span class="plato-desc">${esc(p.descripcion)}</span>` : ''}
         <span class="plato-precio">${precioDesde(p)}</span>
       </span>
-      <span class="plato-foto">${htmlImagen(p)}${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas" aria-hidden="true"></span>'}</span>
+      <span class="plato-foto">${htmlImagen(p)}${p.agotado ? '<span class="agotado">Agotado</span>' : '<span class="mas"></span>'}</span>
     </button></li>`;
   }
 
+  // En los platos que ya están en el pedido, el + se cambia por la cantidad.
+  function pintarCantidades() {
+    document.querySelectorAll('.plato[data-plato]').forEach((b) => {
+      const mas = b.querySelector('.mas');
+      if (!mas) return;
+      const n = carrito.filter((l) => l.id === b.dataset.plato).reduce((s, l) => s + l.cantidad, 0);
+      mas.classList.toggle('con-numero', n > 0);
+      mas.innerHTML = n ? n + '<span class="solo-lector"> en tu pedido</span>' : '';
+    });
+  }
+
+  // ---------- Buscador ----------
+  const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let buscando = false;
+
+  function buscar() {
+    const palabras = sinTildes($('#buscar').value).split(/\s+/).filter(Boolean);
+    buscando = palabras.length > 0;
+    let hay = 0;
+    CARTA.forEach((c, i) => {
+      const seccion = $('#seccion-' + i);
+      const categoria = sinTildes(c.categoria);
+      let enSeccion = 0;
+      seccion.querySelectorAll('li').forEach((li) => {
+        const si = palabras.every((p) => (categoria + ' ' + li.dataset.busca).includes(p));
+        li.hidden = !si;
+        if (si) enSeccion += 1;
+      });
+      seccion.hidden = !enSeccion;
+      hay += enSeccion;
+    });
+    $('#recomendados').hidden = buscando || !$('#lista-recomendados').children.length;
+    $('#categorias').hidden = buscando;
+    $('#sin-resultados').textContent = hay ? '' : 'No hay platos con “' + $('#buscar').value.trim() + '”. Prueba con otra palabra.';
+    $('#sin-resultados').hidden = hay > 0;
+  }
+
   function marcarCategoria() {
-    if ($('#pantalla-carta').hidden) return;
+    if ($('#pantalla-carta').hidden || buscando) return;
     let actual = 0;
     CARTA.forEach((c, i) => {
       if ($('#seccion-' + i).getBoundingClientRect().top < 120) actual = i;
@@ -279,7 +378,19 @@
       c.querySelector('[data-menos]').disabled = carrito[i].cantidad <= 1;
       c.querySelector('[data-mas]').disabled = carrito[i].cantidad >= MAX_POR_PLATO;
     });
+    pintarSugeridos();
     pintarTotales();
+  }
+
+  function pintarSugeridos() {
+    const s = LOCAL.sugerir;
+    const platos = s ? s.platos.map((id) => PLATOS[id]).filter((p) => p && !p.agotado) : [];
+    const yaPidio = carrito.some((l) => platos.some((p) => p.id === l.id));
+    $('#sugeridos').hidden = yaPidio || !platos.length;
+    if ($('#sugeridos').hidden) return;
+    $('#t-sugeridos').textContent = s.titulo;
+    $('#lista-sugeridos').innerHTML = platos.map((p) => `<li><button type="button" class="sugerido" data-plato="${esc(p.id)}">
+      ${htmlImagen(p)}<span class="plato-nombre">${esc(p.nombre)}</span><span class="plato-precio">${precioDesde(p)}</span></button></li>`).join('');
   }
 
   function htmlTotales() {
@@ -351,7 +462,17 @@
     return t.join('\n').replace(/\u00a0/g, ' ');
   }
 
+  // Vista previa del mensaje. Los *asteriscos* son las negritas de WhatsApp.
+  function pintarMensaje() {
+    $('#mensaje').hidden = !LOCAL.probar;
+    if (!LOCAL.probar) return;
+    const hora = new Date();
+    $('#burbuja').innerHTML = esc(textoPedido()).replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>') +
+      '<span class="burbuja-hora">' + hora.getHours() + ':' + String(hora.getMinutes()).padStart(2, '0') + '</span>';
+  }
+
   function pintarConfirmacion() {
+    pintarMensaje();
     $('#resumen').innerHTML = `<ul class="lineas">${carrito.map((l) => `<li class="linea">${htmlImagen(PLATOS[l.id])}<div class="linea-datos">
         <div class="linea-arriba"><span>${l.cantidad} x ${esc(nombreLinea(l))}</span><span>${soles(precioUnidad(l) * l.cantidad)}</span></div>
         ${detalles(l).map((d) => `<p class="linea-detalle">${esc(d)}</p>`).join('')}</div></li>`).join('')}</ul>
@@ -380,6 +501,7 @@
       window.scrollTo(0, nombre === 'carta' ? scrollCarta : 0);
       if (!primera) $('#pantalla-' + nombre + ' h1').focus({ preventScroll: true });
     }
+    if (nombre === 'carta') pintarCantidades();
     const n = unidades();
     const boton = $('#ver-pedido');
     boton.hidden = nombre !== 'carta' || !n;
@@ -403,7 +525,9 @@
       pintarConfirmacion();
       mostrar('confirmar');
     } else {
-      mostrar('carta');
+      // Una bebida sugerida se abre sobre el carrito, sin volver a la carta.
+      const sobreCarrito = partes[0] === 'plato' && pantalla === 'carrito' && hojaDesdeApp;
+      if (!sobreCarrito) mostrar('carta');
       if (partes[0] === 'plato') {
         const p = PLATOS[partes[1]];
         if (p && !p.agotado) {
@@ -426,7 +550,9 @@
     if (!b) return;
     const d = b.dataset;
 
-    if (d.cat !== undefined) {
+    if (b.id === 'probar-abrir') {
+      abrirPrueba(true);
+    } else if (d.cat !== undefined) {
       $('#seccion-' + d.cat).scrollIntoView();
     } else if (d.plato) {
       volverA = b; hojaDesdeApp = true; ir('plato/' + d.plato);
@@ -458,6 +584,8 @@
       guardarCarrito();
       $('#formulario').reset();
       mostrarErrores({});
+      $('#buscar').value = '';
+      buscar();
       scrollCarta = 0;
       ir('');
     }
@@ -478,6 +606,9 @@
     cerrarHoja();
   });
 
+  $('#buscar').addEventListener('input', buscar);
+  $('#buscar').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ev.target.blur(); });
+
   $('#formulario').addEventListener('input', () => { mostrarErrores({}); pintarTotales(); });
   $('#formulario').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -495,6 +626,7 @@
   }, { passive: true });
   window.addEventListener('hashchange', navegar);
 
+  iniciarPrueba();
   pintarCarta();
   navegar();
 })();

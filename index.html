@@ -14,7 +14,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilos.css?v=5">
+  <link rel="stylesheet" href="estilos.css?v=6">
 </head>
 <body>
 
@@ -102,12 +102,33 @@
           <p id="local-lema" class="lema"></p>
         </div>
       </header>
+      <section id="probar" class="probar" aria-label="Probar con tu negocio" hidden>
+        <p><span id="probar-texto"></span>
+          <button type="button" id="probar-abrir" class="enlace" aria-expanded="false" aria-controls="probar-form"></button></p>
+        <form id="probar-form" hidden>
+          <div class="campo">
+            <label for="probar-nombre">Nombre de tu negocio</label>
+            <input id="probar-nombre" type="text" maxlength="30" autocomplete="off">
+          </div>
+          <fieldset>
+            <legend>Color</legend>
+            <div id="probar-colores" class="opciones dos"></div>
+          </fieldset>
+          <button type="submit" class="boton ancho">Ver mi carta</button>
+          <p class="nota">Es solo una prueba en este celular. No se publica ni se envía.</p>
+        </form>
+      </section>
       <ul id="datos-local" class="datos-local"></ul>
+      <div id="buscador" class="buscador" hidden>
+        <label for="buscar" class="solo-lector">Buscar un plato</label>
+        <input id="buscar" type="search" placeholder="Buscar un plato" autocomplete="off" enterkeyhint="search">
+      </div>
       <section id="recomendados" class="recomendados" aria-labelledby="t-recomendados" hidden>
         <h2 id="t-recomendados">Recomendados</h2>
         <ul id="lista-recomendados"></ul>
       </section>
       <nav id="categorias" class="categorias" aria-label="Categorías"></nav>
+      <p id="sin-resultados" class="vacio" role="status" hidden></p>
       <div id="platos"></div>
       <footer id="pie" class="pie"></footer>
     </main>
@@ -126,6 +147,11 @@
 
       <form id="formulario" novalidate>
         <ul id="lineas" class="lineas"></ul>
+
+        <section id="sugeridos" class="sugeridos" aria-labelledby="t-sugeridos" hidden>
+          <h2 id="t-sugeridos"></h2>
+          <ul id="lista-sugeridos"></ul>
+        </section>
 
         <fieldset id="grupo-modo">
           <legend>¿Cómo lo quieres?</legend>
@@ -200,6 +226,11 @@
           <p><strong>¿Ya lo enviaste?</strong> El local te responde por WhatsApp para confirmar.</p>
           <button type="button" id="otro-pedido" class="boton secundario ancho">Hacer otro pedido</button>
         </div>
+        <section id="mensaje" class="mensaje" aria-labelledby="t-mensaje" hidden>
+          <h2 id="t-mensaje">Así le llega al negocio</h2>
+          <p>Un solo mensaje, con todo claro para cocinar y cobrar.</p>
+          <div class="chat"><div id="burbuja" class="burbuja"></div></div>
+        </section>
       </div>
     </main>
 
@@ -217,7 +248,7 @@
     (function () {
       function cargar(archivo, listo, error) {
         var s = document.createElement('script');
-        s.src = archivo + '?v=5';
+        s.src = archivo + '?v=6';
         s.onload = listo;
         s.onerror = error;
         document.body.appendChild(s);
