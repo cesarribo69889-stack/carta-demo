@@ -1,5 +1,6 @@
 // ============================================================
-//  DATOS DE LA DEMO: este es el archivo que se edita por local.
+//  DEMO GENERAL: una sola carta con de todo, para mostrarla en
+//  cualquier negocio de comida. Platos y precios de ejemplo.
 //  Los precios van en soles. Ejemplo: 8.5 es S/ 8.50
 // ============================================================
 
@@ -7,23 +8,23 @@
 const APP_NAME = 'RestControl';
 
 const LOCAL = {
-  nombre: 'Salchi Bravaza',
-  lema: 'Salchipapas, hamburguesas y broaster',
+  nombre: 'Tu Negocio',
+  lema: 'Aquí va tu carta, con tus platos y tus precios',
   horario: 'Todos los días, de 12 m. a 11:30 p. m.',
-  zona: 'Comas',
+  pie: 'Platos y precios de ejemplo.',
 
   // WhatsApp que recibe los pedidos: 51 + el celular, sin espacios.
   // Ejemplo: '51987654321'. Si está vacío, WhatsApp pregunta a quién enviarlo.
   whatsapp: '',
 
-  costoDelivery: 4,
+  costoDelivery: 5,
   pagos: ['Yape', 'Plin', 'Efectivo'],
 
   cremas: ['Mayonesa', 'Kétchup', 'Mostaza', 'Ají', 'Aceituna', 'Tártara'],
   extras: [
-    { nombre: 'Huevo frito', precio: 1.5 },
+    { nombre: 'Huevo frito', precio: 2 },
     { nombre: 'Queso', precio: 2.5 },
-    { nombre: 'Tocino', precio: 3 },
+    { nombre: 'Porción de papas', precio: 8 },
   ],
 };
 
@@ -32,6 +33,32 @@ const LOCAL = {
 // cremas / extras: true si el plato permite elegirlos
 // agotado: true para que se vea pero no se pueda pedir
 const CARTA = [
+  {
+    categoria: 'Pollo a la brasa',
+    platos: [
+      {
+        id: 'brasa', nombre: 'Pollo a la brasa', dibujo: 'brasa',
+        descripcion: 'Con papas fritas, ensalada y cremas.',
+        tamanos: [
+          { nombre: '1/8 de pollo', precio: 13 },
+          { nombre: '1/4 de pollo', precio: 23 },
+          { nombre: '1/2 pollo', precio: 42 },
+          { nombre: '1 pollo entero', precio: 76 },
+        ],
+        cremas: true, extras: true,
+      },
+      {
+        id: 'combo-familiar', nombre: 'Combo familiar', dibujo: 'brasa',
+        descripcion: '1 pollo, papas, ensalada y gaseosa de 1.5 litros.',
+        precio: 84.9, cremas: true, extras: true,
+      },
+      {
+        id: 'mostrito', nombre: 'Mostrito', dibujo: 'brasa',
+        descripcion: '1/4 de pollo con chaufa y papas fritas.',
+        precio: 27, cremas: true, extras: true,
+      },
+    ],
+  },
   {
     categoria: 'Salchipapas',
     platos: [
@@ -54,20 +81,10 @@ const CARTA = [
         ],
         cremas: true, extras: true,
       },
-      {
-        id: 'salchi-broaster', nombre: 'Salchibroaster', dibujo: 'pollo',
-        descripcion: 'Papas, hot dog y una presa de pollo broaster.',
-        precio: 17, cremas: true, extras: true,
-      },
-      {
-        id: 'choripapa', nombre: 'Choripapa', dibujo: 'papas',
-        descripcion: 'Papas fritas con chorizo parrillero.',
-        precio: 14, cremas: true, extras: true, agotado: true,
-      },
     ],
   },
   {
-    categoria: 'Hamburguesas',
+    categoria: 'Hamburguesas y broaster',
     platos: [
       {
         id: 'burger-clasica', nombre: 'Hamburguesa clásica', dibujo: 'hamburguesa',
@@ -79,20 +96,66 @@ const CARTA = [
         descripcion: 'Carne, huevo, queso y papas al hilo.',
         precio: 13, cremas: true, extras: true,
       },
+      {
+        id: 'broaster', nombre: 'Pollo broaster', dibujo: 'pollo',
+        descripcion: 'Con papas fritas y ensalada.',
+        tamanos: [{ nombre: '1/8 de pollo', precio: 12 }, { nombre: '1/4 de pollo', precio: 19 }],
+        cremas: true, extras: true,
+      },
     ],
   },
   {
-    categoria: 'Broaster',
+    categoria: 'Ceviches',
     platos: [
       {
-        id: 'broaster-octavo', nombre: '1/8 de broaster', dibujo: 'pollo',
-        descripcion: 'Con papas fritas y ensalada.',
-        precio: 12, cremas: true,
+        id: 'ceviche', nombre: 'Ceviche de pescado', dibujo: 'ceviche',
+        descripcion: 'Con camote, choclo y cancha.',
+        tamanos: [{ nombre: 'Personal', precio: 22 }, { nombre: 'Fuente', precio: 45 }],
       },
       {
-        id: 'broaster-cuarto', nombre: '1/4 de broaster', dibujo: 'pollo',
-        descripcion: 'Con papas fritas y ensalada.',
-        precio: 19, cremas: true,
+        id: 'causa', nombre: 'Causa de pollo', dibujo: 'causa',
+        descripcion: 'Papa amarilla, pollo y mayonesa.',
+        precio: 10,
+      },
+      {
+        id: 'chilcano', nombre: 'Chilcano', dibujo: 'sopa',
+        descripcion: 'Caldo de pescado con cancha.',
+        precio: 7,
+      },
+    ],
+  },
+  {
+    categoria: 'Criollos y chifa',
+    platos: [
+      {
+        id: 'lomo', nombre: 'Lomo saltado', dibujo: 'arroz',
+        descripcion: 'Con papas fritas y arroz.',
+        precio: 24, extras: true,
+      },
+      {
+        id: 'chaufa', nombre: 'Chaufa de pollo', dibujo: 'arroz',
+        descripcion: 'Arroz chaufa con pollo, huevo y cebollita china.',
+        tamanos: [{ nombre: 'Personal', precio: 16 }, { nombre: 'Familiar', precio: 34 }],
+      },
+      {
+        id: 'sopa-criolla', nombre: 'Sopa criolla', dibujo: 'sopa',
+        descripcion: 'Fideos, carne, leche y huevo.',
+        precio: 15,
+      },
+    ],
+  },
+  {
+    categoria: 'Parrilla',
+    platos: [
+      {
+        id: 'anticuchos', nombre: 'Anticuchos', dibujo: 'anticucho',
+        descripcion: '2 palitos con papa dorada y choclo.',
+        precio: 20, cremas: true,
+      },
+      {
+        id: 'parrilla', nombre: 'Parrilla para dos', dibujo: 'anticucho',
+        descripcion: 'Pollo, chuleta, chorizo, anticucho y papas.',
+        precio: 62, cremas: true, extras: true, agotado: true,
       },
     ],
   },
@@ -102,23 +165,17 @@ const CARTA = [
       {
         id: 'chicha', nombre: 'Chicha morada', dibujo: 'vaso',
         descripcion: 'Hecha en casa.',
-        tamanos: [
-          { nombre: 'Vaso', precio: 3.5 },
-          { nombre: 'Jarra de 1 litro', precio: 11 },
-        ],
+        tamanos: [{ nombre: 'Vaso', precio: 3.5 }, { nombre: 'Jarra de 1 litro', precio: 12 }],
       },
       {
         id: 'maracuya', nombre: 'Maracuyá', dibujo: 'vaso', liquido: '#ffb020',
         descripcion: 'Bien helada.',
-        tamanos: [
-          { nombre: 'Vaso', precio: 3.5 },
-          { nombre: 'Jarra de 1 litro', precio: 11 },
-        ],
+        tamanos: [{ nombre: 'Vaso', precio: 3.5 }, { nombre: 'Jarra de 1 litro', precio: 12 }],
       },
       {
-        id: 'gaseosa', nombre: 'Gaseosa personal', dibujo: 'vaso', liquido: '#6b2f1c',
-        descripcion: 'Botella de 500 ml.',
-        precio: 3.5,
+        id: 'gaseosa', nombre: 'Gaseosa', dibujo: 'vaso', liquido: '#6b2f1c',
+        descripcion: 'Escribe el sabor en la nota.',
+        tamanos: [{ nombre: '500 ml', precio: 4 }, { nombre: '1.5 litros', precio: 12 }],
       },
     ],
   },

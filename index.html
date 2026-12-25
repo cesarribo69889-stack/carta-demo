@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <title>Carta digital</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="estilos.css?v=2">
+  <link rel="stylesheet" href="estilos.css?v=3">
 </head>
 <body>
 
@@ -182,12 +182,12 @@
 
   <noscript><p class="vacio">Activa JavaScript en tu navegador para ver la carta.</p></noscript>
   <script>
-    // La dirección dice qué carta abrir: ?local=polleria abre locales/polleria.js.
-    // Sin nada, o si el local no existe, abre la de ejemplo (datos.js).
+    // La demo general es datos.js. Más adelante, ?local=nombre abrirá locales/nombre.js.
+    // Sin nada, o si el local no existe, abre la general.
     (function () {
       function cargar(archivo, listo, error) {
         var s = document.createElement('script');
-        s.src = archivo + '?v=2';
+        s.src = archivo + '?v=3';
         s.onload = listo;
         s.onerror = error;
         document.body.appendChild(s);
